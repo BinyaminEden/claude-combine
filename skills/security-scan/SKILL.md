@@ -1,6 +1,6 @@
 ---
 name: security-scan
-description: Scan your Claude Code configuration (.claude/ directory) for security vulnerabilities, misconfigurations, and injection risks using AgentShield. Checks CLAUDE.md, settings.json, MCP servers, hooks, and agent definitions.
+description: Scan your Claude Code configuration (.claude/ directory) for security vulnerabilities, misconfigurations, and injection risks using AgentShield. Checks CLAUDE.md, settings.json, MCP servers, hooks, and agent definitions. Use when auditing a .claude/ directory — CLAUDE.md, settings.json, MCP servers, hooks, or agent definitions.
 metadata:
   origin: ECC
 ---
@@ -32,8 +32,8 @@ Audit your Claude Code configuration for security issues using [AgentShield](htt
 AgentShield must be installed. Check and install if needed:
 
 ```bash
-# Check if installed
-npx ecc-agentshield --version
+# Check for a local, global, or cached copy without installing
+npx --no-install ecc-agentshield --version
 
 # Install globally (recommended)
 npm install -g ecc-agentshield
