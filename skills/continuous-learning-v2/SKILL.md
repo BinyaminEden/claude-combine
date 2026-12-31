@@ -1,9 +1,9 @@
 ---
 name: continuous-learning-v2
-description: Instinct-based learning system that observes sessions via hooks, creates atomic instincts with confidence scoring, and evolves them into skills/commands/agents. v2.1 adds project-scoped instincts to prevent cross-project contamination.
+description: Instinct-based learning system that observes sessions via hooks, creates atomic instincts with confidence scoring, and evolves them into skills/commands/agents. v2.1 adds project-scoped instincts to prevent cross-project contamination. Use when capturing lessons from a session, managing instincts, or promoting them into skills, commands, or agents.
 metadata:
+  version: 2.1.0
   origin: ECC
-version: 2.1.0
 ---
 
 # Continuous Learning v2.1 - Instinct
@@ -128,7 +128,7 @@ Session Activity (in a git repo)
 
 The system automatically detects your current project:
 
-1. **`CLAUDE_PROJECT_DIR` env var** (highest priority)
+1. **`CLAUDE_PROJECT_DIR` env var** (highest priority) -- honored as an explicit override even when the directory is not a git repo (hashed by its absolute path)
 2. **`git remote get-url origin`** -- hashed to create a portable project ID (same repo on different machines gets the same ID)
 3. **`git rev-parse --show-toplevel`** -- fallback using repo path (machine-specific)
 4. **Global fallback** -- if no project is detected, instincts go to global scope
@@ -148,6 +148,26 @@ Existing users with data at `~/.claude/homunculus` can migrate once:
 ```bash
 bash skills/continuous-learning-v2/scripts/migrate-homunculus.sh
 ```
+
+### Observer Analysis Permissions
+
+The background analysis reads observed session text, so its built-in file tools
+use Claude Code's `--restricted` working-directory boundary. It exposes Read and
+Write, denies MCP tools, and combines `dontAsk` with scoped Edit allowances for
+its instincts directory. Restricted mode removes the special auto-memory file
+permission exception; auto memory is also disabled to avoid loading or prompting
+for it. User, project and local settings files are skipped. Managed settings
+still apply. This is a CLI tool-permission boundary, not an operating-system
+sandbox. It needs Claude Code
+2.1.314 or newer and skips analysis (keeping the observations) on an older CLI,
+or when the instincts directory is relative or has `.`/`..` segments, is not a
+subdirectory of the project directory, is under a `.claude` path (migrate with
+the script above), or contains one of `, ( ) * ? [ ] \ " '` or a control
+character.
+
+Supply any authentication, provider or proxy configuration needed by this child
+through supported environment variables. Restricted mode does not load these
+values from user, project or local `settings.json` files.
 
 ## Quick Start
 
@@ -237,6 +257,29 @@ Edit `config.json` to control the background observer:
 | `observer.min_observations_to_analyze` | `20` | Minimum observations before analysis runs |
 
 Other behavior (observation capture, instinct thresholds, project scoping, promotion criteria) is configured via code defaults in `instinct-cli.py` and `observe.sh`.
+
+### Python versions
+
+`instinct-cli.py` runs on Python 3.6 and newer. On a Python that no longer
+gets security fixes (older than 3.11) it prints one line to stderr
+suggesting an upgrade, then runs the command as usual. `prune --quiet` skips
+the line, and `CLV2_SKIP_PYTHON_EOL_NOTICE=1` turns it off everywhere.
+
+### Observer platform support
+
+The background observer requires WSL2, Linux, or macOS. On native Windows
+(Git Bash / MSYS2) it starts and reports success, but the process is killed
+when the spawning hook exits and its Job Object closes, so no analysis ever
+runs — setting `observer.enabled: true` there is effectively a no-op
+(see issue #2489).
+
+`observe.sh` detects this on the following hook invocation and writes an
+explanatory warning to `observer-start.log` once the observer has failed to
+survive several times in a row.
+
+| Env var | Default | Description |
+|---------|---------|-------------|
+| `ECC_OBSERVER_NOSURVIVE_WARN_AFTER` | `3` | Consecutive non-survivals before the warning is logged |
 
 ## File Structure
 
